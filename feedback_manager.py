@@ -2,7 +2,7 @@ import json
 import os
 from typing import List, Dict, Optional
 from config import Config
-import difflib
+import re
 
 class FeedbackManager:
     def __init__(self):
@@ -44,29 +44,44 @@ class FeedbackManager:
             if entry['query'].strip().lower() == query.strip().lower() and entry.get('instruction'):
                 return entry['instruction']
         
-        # 2. Smart Fuzzy Match
-        # If user learned "List authors" and asks "Please list authors", match it.
-        query_words = set(query.lower().split())
+        # 2. Fuzzy match on content words only, so shared filler like
+        # "what is the" never makes an unrelated question reuse an instruction.
+        query_words = self._content_words(query)
+        if not query_words:
+            return None
         best_match = None
         best_ratio = 0.0
-        
+
         for entry in reversed(self.history):
             if not entry.get('instruction'): continue
-            
-            entry_words = set(entry['query'].lower().split())
-            
-            # Intersection score
-            overlap = len(query_words.intersection(entry_words))
+
+            entry_words = self._content_words(entry['query'])
+            if not entry_words: continue
+
+            overlap = len(query_words & entry_words)
             if overlap == 0: continue
-            
-            ratio = overlap / len(entry_words) # How much of the learned query is in the new query
-            
-            if ratio > 0.6 and ratio > best_ratio:
+
+            # Both questions must mostly share the same content words.
+            ratio = overlap / max(len(query_words), len(entry_words))
+
+            if ratio >= 0.6 and ratio > best_ratio:
                 best_ratio = ratio
                 best_match = entry['instruction']
-        
+
         return best_match
-        
+
+    STOPWORDS = {
+        "a", "an", "the", "is", "are", "was", "were", "be", "of", "in", "on", "for", "to",
+        "and", "or", "what", "which", "who", "how", "when", "where", "why", "do", "does",
+        "did", "can", "could", "please", "tell", "me", "about", "give", "show", "i", "you",
+        "it", "this", "that", "with", "by", "from", "as", "at", "any", "all",
+    }
+
+    @classmethod
+    def _content_words(cls, text: str) -> set:
+        words = re.findall(r"[a-z0-9\-]+", text.lower())
+        return {w for w in words if w not in cls.STOPWORDS}
+
     def get_stats(self):
         total = len(self.history)
         instructions = len([x for x in self.history if x.get('instruction')])
