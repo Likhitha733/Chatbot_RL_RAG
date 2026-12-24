@@ -31,7 +31,7 @@ with st.sidebar:
         st.success("Database Updated!")
     
     st.divider()
-    st.subheader("🧠 RL Memory")
+    st.subheader("🧠 Feedback Memory")
     stats = st.session_state.fb_manager.get_stats()
     st.metric("Questions Learned", stats['instructions_learned'])
     
@@ -60,7 +60,7 @@ if prompt := st.chat_input("Ask about authors, clarity, or retail implementation
 
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
-            # 1. RL STEP: Check Memory
+            # 1. Check feedback memory
             learned_instruction = st.session_state.fb_manager.get_instruction_for_query(prompt)
             
             # 2. RAG STEP: Retrieve & Sort
@@ -83,7 +83,7 @@ if prompt := st.chat_input("Ask about authors, clarity, or retail implementation
     st.session_state.last_response = response_text
     st.rerun()
 
-# Feedback Loop (The "RL" Interface)
+# Human feedback loop
 if st.session_state.last_response:
     st.divider()
     col1, col2 = st.columns([1, 3])
@@ -94,7 +94,7 @@ if st.session_state.last_response:
             st.rerun()
             
     with col2:
-        with st.expander("🛠️ Teach & Improve (RL Feedback)"):
+        with st.expander("🛠️ Teach & Improve"):
             st.write("If the answer was incomplete, tell me exactly what columns or details to add.")
             with st.form("teach_form"):
                 instruction = st.text_area(

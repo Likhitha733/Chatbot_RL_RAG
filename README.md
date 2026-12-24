@@ -1,119 +1,87 @@
-# 🤖 Agentic AI RAG Chatbot with Reinforcement Learning
+# 🤖 RAG Chatbot with Human-Feedback Learning
 
 **Developed by Likhitha Bollu**
 
-An intelligent **Retrieval-Augmented Generation (RAG)** chatbot designed to analyze complex documents (like `Ebook-Agentic-AI.pdf`) and answer user queries with precision. It features a **Human-in-the-Loop Reinforcement Learning** system that allows users to teach the bot new rules and correct answers in real-time.
+A **Retrieval-Augmented Generation (RAG)** chatbot that answers questions about a PDF and cites the page each answer came from. It has a **human-in-the-loop feedback memory**: when an answer misses something, you tell it what to change, it regenerates the answer, and it reuses that instruction for the same or similar questions later.
+
+The sample document is India's Union Budget 2026-27 speech (`budget_speech.pdf`, 65 pages). Point `PDF_PATH` at any other PDF to use your own.
 
 ---
 
-## 🚀 Key Features
+## 🚀 Features
 
-* **Advanced RAG Engine:** Uses **Google Gemini 2.0 Pro** to synthesize answers from PDF documents with page-level citations.
-* **Self-Learning (RL):** If the bot makes a mistake, you can provide feedback. The system "learns" this correction and applies it to future queries automatically.
-* **Table Intelligence:** Automatically detects requests for lists or comparisons and formats data into clean Markdown tables.
-* **Dual Interface:**
-* **Streamlit Web UI:** For interactive chatting and teaching.
-* **CLI:** For database management and initialization.
-
-
+* **RAG pipeline:** the PDF is split into overlapping chunks, stored in **ChromaDB**, and the top matches are passed to **Google Gemini** with their page numbers.
+* **Page citations:** every answer is grounded in the retrieved pages.
+* **Feedback memory:** corrections are saved to `data/feedback_history.json` and matched to new questions by exact and fuzzy word overlap, so the bot follows your earlier instruction without being told again.
+* **Table formatting:** list and comparison questions are answered as Markdown tables.
+* **Two interfaces:** a Streamlit web app for chatting and teaching, and a small CLI for building the index.
 
 ---
 
-## 🛠️ Installation & Setup
+## 🛠️ Setup
 
-Follow these steps to set up the project on your local machine.
-
-### 1. Clone the Repository
-
-Open your terminal or command prompt and run:
+Requires Python 3.10+ and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
-git clone https://github.com/likhithabollu/agentic-ai-rag.git
-cd agentic-ai-rag
-
-```
-
-*(Note: Replace the URL with your actual repository link if you have pushed it to GitHub).*
-
-### 2. Install Dependencies
-
-Ensure you have Python 3.10+ installed. Then run:
-
-```bash
+git clone https://github.com/Likhitha733/Chatbot_RL_RAG.git
+cd Chatbot_RL_RAG
 pip install -r requirements.txt
-
+cp .env.example .env   # then put your GOOGLE_API_KEY in .env
 ```
 
-### 3. Configure Environment Variables
+`.env` settings:
 
-Create a file named `.env` in the root directory (same folder as `main.py`). Add your Google API key:
-
-```ini
-GOOGLE_API_KEY=your_actual_api_key_here
-MODEL_NAME=gemini-2.0-pro
-CHUNK_SIZE=2500
-CHUNK_OVERLAP=500
-
-```
-
-### 4. Add the PDF
-
-Ensure your source document is named correctly and placed in the root folder:
-
-* File Name: **`Ebook-Agentic-AI.pdf`**
+| Variable | Default | Purpose |
+|---|---|---|
+| `GOOGLE_API_KEY` | (required) | Gemini API key |
+| `MODEL_NAME` | `gemini-3.8-flash` | Gemini model to use |
+| `PDF_PATH` | `./budget_speech.pdf` | The document to answer questions about |
 
 ---
 
-## ⚡ How to Run
+## ⚡ Run
 
-You must initialize the knowledge base before running the chat application.
-
-### Step 1: Initialize the Database
-
-Run this command to read the PDF and build the vector search index:
+Build the vector index once (and again whenever you change the PDF):
 
 ```bash
 python main.py --init
-
 ```
 
-*Wait for the message: `✅ Done! You can now run 'streamlit run app.py'*`
-
-### Step 2: Start the Chatbot
-
-Launch the web interface:
+Start the chat app:
 
 ```bash
 python -m streamlit run app.py
-
 ```
 
-The application will open automatically in your browser (usually at `http://localhost:8501`).
+It opens at `http://localhost:8501`. The sidebar also has a **Re-Index Database** button.
 
 ---
 
-## 🧠 How to Teach the Bot (RL Loop)
+## 🧠 Teaching the bot
 
-1. **Ask a Question** (e.g., *"What is Agentic AI?"*).
-2. **Review the Answer.**
-3. If the answer is missing details:
-* Go to the **Feedback Panel** at the bottom.
-* Click **"Teach & Improve"**.
-* Type your instruction (e.g., *"Include a bullet point list of benefits"*).
-* Click **"Teach & Regenerate"**.
+1. Ask a question, for example *"List the major announcements for agriculture."*
+2. If the answer is right, click **✅ Perfect**.
+3. If not, open **🛠️ Teach & Improve**, write what to change (for example *"Show this as a table with the scheme name and the amount"*), and click **Teach & Regenerate**.
+4. The answer is regenerated with your instruction, and the instruction is saved. The sidebar's **Feedback Memory** shows every rule learned so far.
 
-
-4. The bot will instantly regenerate the answer and **remember this rule** for next time!
+This is prompt-level learning from human feedback: the model itself is not retrained.
 
 ---
 
 ## 📂 Project Structure
 
-* **`app.py`**: The main frontend application (Streamlit).
-* **`rag_engine.py`**: The logic core (Gemini + Retrieval).
-* **`feedback_manager.py`**: Handles user corrections (Memory).
-* **`main.py`**: CLI script for system initialization.
-* **`config.py`**: Central configuration settings.
-* **`table_parser.py`**: Utility for extracting data tables.
+| File | Role |
+|---|---|
+| `app.py` | Streamlit chat UI and feedback panel |
+| `main.py` | CLI: `--init` builds the index |
+| `rag_engine.py` | Chunking, retrieval and Gemini prompting |
+| `vector_store.py` | ChromaDB storage and search |
+| `feedback_manager.py` | Saves corrections and matches them to new questions |
+| `table_parser.py` | Helpers for table-style answers |
+| `config.py` | Settings read from `.env` |
 
 ---
+
+## 📝 License
+
+MIT. See [LICENSE](LICENSE).
